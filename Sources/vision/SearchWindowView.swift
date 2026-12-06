@@ -57,6 +57,9 @@ struct SearchWindowView: View {
                 TextField("検索", text: $viewModel.searchQuery)
                     .padding(8)
                     .textFieldStyle(.roundedBorder)
+                    .onSubmit {
+                        viewModel.search()
+                    }
 
                 Button(action: {
                     viewModel.search()
@@ -240,8 +243,10 @@ struct SearchWindowView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("作成") {
-                        viewModel.createNewFile { _, _ in
-                            // 成功時はViewModelで処理
+                        viewModel.createNewFile { success, filePath in
+                            if success, let filePath = filePath {
+                                openWindow(value: filePath)
+                            }
                         }
                     }
                     .disabled(viewModel.newFileName.isEmpty || viewModel.isCreatingFile)
