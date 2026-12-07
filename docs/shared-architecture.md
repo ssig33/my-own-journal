@@ -257,7 +257,7 @@ class EditViewModel: ObservableObject {
 **コンピューテッドプロパティ:**
 - `hasChanges`: 編集内容に変更があるかチェック
 
-**使用箇所:** 各プラットフォームの `EditView`、iOS `MainView`、macOS `JournalView`・`FileViewWindowView`
+**使用箇所:** iOS `EditView`（`SearchView` から開く）・`MainView`、macOS `JournalView`・`FileViewWindowView`、visionOS `EditView`（`MainWindowView`・`FileViewWindowView` から開く）
 
 ---
 
@@ -299,7 +299,7 @@ class SearchViewModel: ObservableObject {
    - 親ディレクトリに移動
 
 6. **`openFileByPath(_:)`**
-   - ディープリンク・Spotlight 検索結果からのファイル直接オープン (iOS)
+   - ディープリンク・Spotlight 検索結果・新規作成したファイルの直接オープン (iOS)
    - 一覧を親ディレクトリにし、`editingFile` にファイルを入れて編集画面を開く
 
 7. **`showNewFileForm()`**
@@ -310,8 +310,9 @@ class SearchViewModel: ObservableObject {
    - `.md` 拡張子を自動的に追加
    - パスが `/` で終わる場合は `index.md` を作成
    - 同じパスにファイルが既にあれば作らずにエラーを表示
+   - 作成に成功すると completion に作成したパスを渡す。各画面はそのパスのファイルを開く（iOS は作成フォームが閉じてから `openFileByPath(_:)`、macOS・visionOS は新しいウィンドウ）
 
-**使用箇所:** `SearchView`
+**使用箇所:** iOS `SearchView`、macOS `SearchView`、visionOS `SearchWindowView`
 
 ---
 

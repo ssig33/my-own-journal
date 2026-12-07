@@ -4,6 +4,8 @@ import SwiftUI
 struct SearchView: View {
     @StateObject private var viewModel = SearchViewModel(settings: AppSettings.loadFromUserDefaults())
     @State private var hasLoaded = false
+    // 作成したファイルのパス。作成フォームが閉じてから編集画面で開く
+    @State private var createdFilePath: String?
     // ディープリンクで開くファイルのパス。開いたら nil に戻す
     @Binding var deepLinkPath: String?
 
@@ -60,7 +62,7 @@ struct SearchView: View {
                 }
             )
         }
-        .sheet(isPresented: $viewModel.showingNewFileForm) {
+        .sheet(isPresented: $viewModel.showingNewFileForm, onDismiss: openCreatedFileIfNeeded) {
             newFileFormView
         }
     }
@@ -68,6 +70,13 @@ struct SearchView: View {
     private func openDeepLinkIfNeeded() {
         guard let path = deepLinkPath else { return }
         deepLinkPath = nil
+        viewModel.openFileByPath(path)
+    }
+
+    // 作成したファイルは、作成フォームのシートが閉じてから編集画面のシートで開く
+    private func openCreatedFileIfNeeded() {
+        guard let path = createdFilePath else { return }
+        createdFilePath = nil
         viewModel.openFileByPath(path)
     }
 
@@ -268,8 +277,10 @@ struct SearchView: View {
                     viewModel.cancelNewFileForm()
                 },
                 trailing: Button("作成") {
-                    viewModel.createNewFile { _, _ in
-                        // 成功時はViewModelで処理
+                    viewModel.createNewFile { success, filePath in
+                        if success, let filePath = filePath {
+                            createdFilePath = filePath
+                        }
                     }
                 }
                 .disabled(viewModel.newFileName.isEmpty || viewModel.isCreatingFile)

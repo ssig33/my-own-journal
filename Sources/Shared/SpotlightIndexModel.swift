@@ -51,7 +51,7 @@ struct SpotlightIndexItem: Identifiable {
         let uniqueIdentifier = path
         
         // ドメインを指定（アプリのバンドルIDを使用するのが一般的）
-        let domainIdentifier = Bundle.main.bundleIdentifier ?? "com.ssig33.myOwnJournal"
+        let domainIdentifier = Bundle.main.bundleIdentifier ?? "com.ssig33.MyOwnJournal"
         
         return CSSearchableItem(uniqueIdentifier: uniqueIdentifier, domainIdentifier: domainIdentifier, attributeSet: attributeSet)
     }
