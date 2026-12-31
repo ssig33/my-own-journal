@@ -5,6 +5,7 @@ struct EditView: View {
     @Environment(\.presentationMode) var presentationMode
     @State private var editableContent: String = ""
     @State private var statusMessage: String = ""
+    @State private var showingCopiedMessage: Bool = false
     @State private var autoSaveTask: Task<Void, Never>?
     @State private var isSaving: Bool = false
 
@@ -19,7 +20,7 @@ struct EditView: View {
                         scheduleAutoSave()
                     }
             }
-            .navigationBarTitle("ファイル編集", displayMode: .inline)
+            .navigationBarTitle(Text(fileName), displayMode: .inline)
             .navigationBarItems(
                 leading: Button("閉じる") {
                     presentationMode.wrappedValue.dismiss()
@@ -38,9 +39,49 @@ struct EditView: View {
                     }
                 }
             )
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    titleView
+                }
+            }
             .onAppear {
                 loadContent()
             }
+        }
+    }
+
+    private var fileName: String {
+        filePath.split(separator: "/").last.map(String.init) ?? filePath
+    }
+
+    // 長押しでパスをコピーするメニューを出すタイトル
+    private var titleView: some View {
+        VStack(spacing: 1) {
+            Text(fileName)
+                .font(.headline)
+
+            if showingCopiedMessage {
+                Text(CopyPathMenu.copiedMessage)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+        }
+        .lineLimit(1)
+        .truncationMode(.middle)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .contentShape(Rectangle())
+        .contextMenu {
+            CopyPathMenu(path: filePath, onCopy: showCopiedMessage)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("fileTitle")
+    }
+
+    private func showCopiedMessage() {
+        showingCopiedMessage = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + SaveStatus.displayDuration) {
+            showingCopiedMessage = false
         }
     }
 

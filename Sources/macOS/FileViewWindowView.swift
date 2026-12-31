@@ -20,7 +20,20 @@ struct FileViewWindowView: View {
     var body: some View {
         NavigationStack {
             MyEditor(source: $editableContent)
+            .toolbar(removing: .title)
             .toolbar {
+                ToolbarItem(placement: .navigation) {
+                    FileTitleView(
+                        fileName: fileName,
+                        filePath: filePath,
+                        statusMessage: statusMessage,
+                        onCopy: showCopiedMessage
+                    )
+                }
+                .sharedBackgroundVisibility(.hidden)
+
+                ToolbarSpacer(.flexible)
+
                 ToolbarItem(placement: .automatic) {
                     Button {
                         loadContent()
@@ -30,7 +43,6 @@ struct FileViewWindowView: View {
                 }
             }
             .navigationTitle(fileName)
-            .navigationSubtitle(statusMessage)
             .onAppear {
                 loadContent()
                 editViewModel = EditViewModel(
@@ -47,6 +59,15 @@ struct FileViewWindowView: View {
 
     private var fileName: String {
         filePath.split(separator: "/").last.map(String.init) ?? "Unknown"
+    }
+
+    private func showCopiedMessage() {
+        statusMessage = CopyPathMenu.copiedMessage
+        DispatchQueue.main.asyncAfter(deadline: .now() + SaveStatus.displayDuration) {
+            if statusMessage == CopyPathMenu.copiedMessage {
+                statusMessage = ""
+            }
+        }
     }
 
     private func scheduleAutoSave() {

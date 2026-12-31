@@ -16,6 +16,7 @@ Sources/iOS/
 └── KeyboardDismissExtension.swift # キーボード制御ユーティリティ
 
 Sources/Shared/Views/Components/
+├── CopyPathMenu.swift             # パスをコピーするメニュー
 ├── MyEditor.swift                 # Markdown エディタとプレビュー切り替え
 └── MarkdownView.swift             # Markdown レンダリングコンポーネント
 ```
@@ -96,6 +97,7 @@ GitHub リポジトリ内のファイルを検索し、内容を表示・編集�
   - フォルダアイコン: ディレクトリ（タップでディレクトリ内容を表示）
   - テキストアイコン: ファイル（タップで EditView をモーダル表示）
   - 検索クエリ入力時のみファイルパスを表示
+  - ファイルの長押しで、パスをコピーするメニュー（`CopyPathMenu`）を表示
 
 **4. 新規ファイル作成（Sheet）**
 - ファイルパス入力フィールド
@@ -140,7 +142,7 @@ GitHub リポジトリ内のファイルを検索し、内容を表示・編集�
 - 次の自動保存は、取得し直した SHA で編集中の内容を保存する
 
 **5. ナビゲーション**
-- タイトル: "ファイル編集"
+- タイトル: ファイル名。長押しで、パスをコピーするメニュー（`CopyPathMenu`）を表示し、コピーすると "パスをコピーしました" と 3 秒間表示する
 - 左ボタン: "閉じる"
 - 右側: ステータス表示（"読み込み中"、"保存中"、"保存完了: HH:mm:ss"、"保存失敗: ..."、"読み込み失敗: ..."）と再読み込みボタン
 
@@ -196,6 +198,16 @@ CodeEditor（`ssig33/CodeEditor`）による Markdown の編集と、MarkdownVie
 **使用箇所:** MainView、EditView
 
 **実装ファイル:** `Sources/Shared/Views/Components/MyEditor.swift`
+
+---
+
+### CopyPathMenu - パスをコピーするメニュー
+
+リポジトリトップからのファイルのパスを見せて、クリップボードにコピーするメニューの中身です。`contextMenu` に入れて使います。
+
+**使用箇所:** SearchView、EditView
+
+**実装ファイル:** `Sources/Shared/Views/Components/CopyPathMenu.swift`
 
 ---
 

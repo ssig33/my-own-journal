@@ -30,11 +30,20 @@ final class DeepLinkUITests: XCTestCase {
 
         // アプリが動いていない状態から開く
         try openDeepLink(app, path: "README.md")
-        try assertEditorOpened(app, containing: "maintenance mode")
+        try assertEditorOpened(app, title: "README.md", containing: "maintenance mode")
 
         // アプリが動いている状態で別のファイルを開く
         try openDeepLink(app, path: "Sources/MarkdownUI/Documentation.docc/MarkdownUI.md")
-        try assertEditorOpened(app, containing: "# ``MarkdownUI``")
+        try assertEditorOpened(app, title: "MarkdownUI.md", containing: "# ``MarkdownUI``")
+
+        // タイトルの長押しで、リポジトリトップからのパスを見せてコピーする
+        app.descendants(matching: .any)["fileTitle"].firstMatch.press(forDuration: 1.2)
+        let copyButton = app.buttons["パスをコピー"].firstMatch
+        XCTAssertTrue(copyButton.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Sources/MarkdownUI/Documentation.docc/MarkdownUI.md"].exists)
+        copyButton.tap()
+        let copied = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "パスをコピーしました")).firstMatch
+        XCTAssertTrue(copied.waitForExistence(timeout: 2))
     }
 
     private func openDeepLink(_ app: XCUIApplication, path: String) throws {
@@ -53,8 +62,8 @@ final class DeepLinkUITests: XCTestCase {
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
     }
 
-    private func assertEditorOpened(_ app: XCUIApplication, containing text: String) throws {
-        XCTAssertTrue(app.navigationBars["ファイル編集"].waitForExistence(timeout: 10), "ディープリンクで編集画面が開くべき")
+    private func assertEditorOpened(_ app: XCUIApplication, title: String, containing text: String) throws {
+        XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 10), "ディープリンクで編集画面が開くべき")
 
         guard token != nil else { return }
         let editor = app.textViews.firstMatch

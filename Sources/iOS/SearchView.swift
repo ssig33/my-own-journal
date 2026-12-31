@@ -209,6 +209,11 @@ struct SearchView: View {
                         }
                         .padding(.vertical, 4)
                     }
+                    .contextMenu {
+                        if result.type == .file {
+                            CopyPathMenu(path: result.path)
+                        }
+                    }
                 }
             }
         }

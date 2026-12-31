@@ -22,6 +22,7 @@ Sources/Shared/
 ├── SaveStatus.swift               # エディタの保存後のステータス表示
 └── Views/
     └── Components/                # プラットフォーム共通の View 部品
+        ├── CopyPathMenu.swift     # パスをコピーするメニュー
         ├── MarkdownView.swift     # Markdown のプレビュー (WebView)
         └── MyEditor.swift         # CodeEditor を使うエディタ (visionOS では使わない)
 ```
