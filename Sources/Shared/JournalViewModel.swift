@@ -7,6 +7,9 @@ class JournalViewModel: ObservableObject {
     @Published var inputText = ""
     @Published var isSubmitting = false
     @Published var showCommitInfo = false
+    // 当日のジャーナルを読み込めたか（まだ無いと分かったときも true）。
+    // false のまま編集して保存すると、読み込めていない既存の内容を消してしまう
+    @Published private(set) var isJournalLoaded = false
     
     private let githubService: GitHubService
     
@@ -21,7 +24,13 @@ class JournalViewModel: ObservableObject {
         
         githubService.loadJournal { [weak self] result in
             guard let self = self else { return }
-            self.journal = result
+            if let error = result.error {
+                // 読み込めなかったときは、表示中の内容を残す
+                self.journal = JournalEntry(content: self.journal.content, isLoading: false, error: error)
+            } else {
+                self.journal = result
+                self.isJournalLoaded = true
+            }
         }
     }
     
@@ -62,6 +71,7 @@ class JournalViewModel: ObservableObject {
                     
                     // ジャーナル内容を更新（リロードではなく直接更新）
                     self.journal.content = newContent
+                    self.isJournalLoaded = true
                     
                     // 3秒後に通知を自動的に非表示にする
                     DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {

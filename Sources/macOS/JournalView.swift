@@ -10,7 +10,7 @@ struct JournalView: View {
 
     var body: some View {
         NavigationStack {
-            MyEditor(source: $editableContent)
+            MyEditor(source: $editableContent, isEditable: viewModel.isJournalLoaded)
             .toolbar {
                 ToolbarItem(placement: .automatic) {
                     Button {
@@ -72,6 +72,8 @@ struct JournalView: View {
     }
 
     private func saveContent(isAutoSave: Bool = false) {
+        // 読み込めていない間に保存すると、既存の内容を消してしまう
+        guard viewModel.isJournalLoaded else { return }
         guard let editViewModel = editViewModel else { return }
         guard !isSaving else { return }
 

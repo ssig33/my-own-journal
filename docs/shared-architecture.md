@@ -186,6 +186,7 @@ class JournalViewModel: ObservableObject {
     @Published var inputText = ""
     @Published var isSubmitting = false
     @Published var showCommitInfo = false
+    @Published private(set) var isJournalLoaded = false
 }
 ```
 
@@ -194,6 +195,7 @@ class JournalViewModel: ObservableObject {
 1. **`loadJournal()`**
    - 当日のジャーナルを GitHub から読み込み
    - 設定が未完了の場合はエラー表示
+   - 読み込みに失敗したときは、表示中の内容を残して `journal.error` を入れる
 
 2. **`submitJournal()`**
    - ジャーナルエントリを GitHub に送信
@@ -203,6 +205,8 @@ class JournalViewModel: ObservableObject {
      3. GitHub API でファイル更新
      4. 成功時: コミット完了通知を3秒間表示
      5. 409エラー時: 競合を通知
+
+**読み込めたかどうか (`isJournalLoaded`):** 読み込みに一度も成功していない間は false。当日のファイルがまだ無いと分かったときも true になる。iOS `MainView` と macOS `JournalView` は、false の間は編集も自動保存もさせない
 
 **使用箇所:** `MainView`
 
@@ -223,6 +227,7 @@ class EditViewModel: ObservableObject {
     @Published var showPreview = false
     @Published var conflictDetected = false
     @Published var latestContent: String?
+    @Published private(set) var isContentLoaded = false
 }
 ```
 
@@ -231,6 +236,7 @@ class EditViewModel: ObservableObject {
 1. **`refreshFileContent(path:completion:)`**
    - 指定ファイルの最新内容と SHA を取得
    - `completion` は状態を更新し終えてから、内容を読み込めたかどうかを渡して呼ばれる
+   - ファイルが無いときは `error` を入れずに `completion(false)` を呼ぶ
 
 2. **`resetContent(_:)`**
    - 別の ViewModel が読み込んだ内容を、エディタの内容と保存済みの内容の両方にする（`hasChanges` が false になる）
@@ -257,6 +263,7 @@ class EditViewModel: ObservableObject {
 
 **コンピューテッドプロパティ:**
 - `hasChanges`: 編集内容に変更があるかチェック
+- `canAutoSave`: 自動保存してよいか。内容を読み込めていて（`isContentLoaded`）、変更があるときだけ true。`isContentLoaded` はファイルが無いと分かったときも true になる
 
 **使用箇所:** iOS `EditView`（`SearchView` から開く）・`MainView`、macOS `JournalView`・`FileViewWindowView`、visionOS `EditView`（`MainWindowView`・`FileViewWindowView` から開く）
 
@@ -409,16 +416,20 @@ class GitHubService {
    - `If-None-Match: ""` で ETag キャッシュを無効化
    - リアルタイムな最新情報を取得
 
-4. **ファイル競合検出**
+4. **URL の組み立て**
+   - Contents API の URL は `contentsURL(path:)` で作る。`#`・`?`・`%` などを含むパスは percent-encoding する
+   - 検索語は `&` と `+` も encode する
+
+5. **ファイル競合検出**
    - SHA による楽観的ロック実装
    - ファイル更新時に SHA が一致しない場合、409 エラー
 
-5. **日付判定ロジック**
+6. **日付判定ロジック**
    - 午前2時までを前日として扱う特殊ロジック (`GitHubService.getCurrentDate()`)
    - `GitHubService.expandJournalRule(_:)` (ジャーナルルールの展開) と `createDefaultJournalContent()` (`# yyyy-MM-dd` の見出し) で使用。`getJournalPath()` と設定画面のプレビュー (`SettingsViewModel.expandJournalRule(_:)`) はどちらも `GitHubService.expandJournalRule(_:)` を通す
    - 年月日は端末の暦 (和暦・仏暦など) によらず西暦で出す。端末の設定から使うのはタイムゾーンだけ (`journalCalendar(timeZone:)`)
 
-6. **ジャーナルエントリフォーマット**
+7. **ジャーナルエントリフォーマット**
    - 空行を除いて 2 行以上ある場合: `-----` 区切りのブロック形式
    - それ以外: `- テキスト` 形式 (末尾の改行は残る)
 
