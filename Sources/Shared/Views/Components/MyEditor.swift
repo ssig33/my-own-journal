@@ -3,8 +3,13 @@ import CodeEditor
 
 struct MyEditor: View {
     @Binding var source: String
+    var isEditable = true
     @Environment(\.colorScheme) var colorScheme
     @State private var showPreview: Bool = false
+
+    private var editorFlags: CodeEditor.Flags {
+        isEditable ? .defaultEditorFlags : .defaultViewerFlags
+    }
 
     var body: some View {
         #if canImport(UIKit)
@@ -16,7 +21,8 @@ struct MyEditor: View {
                     CodeEditor(
                         source: $source,
                         language: .markdown,
-                        theme: colorScheme == .dark ? .ocean : .atomOneLight
+                        theme: colorScheme == .dark ? .ocean : .atomOneLight,
+                        flags: editorFlags
                     )
                 }
             },
@@ -43,7 +49,8 @@ struct MyEditor: View {
                 CodeEditor(
                     source: $source,
                     language: .markdown,
-                    theme: colorScheme == .dark ? .ocean : .atomOneLight
+                    theme: colorScheme == .dark ? .ocean : .atomOneLight,
+                    flags: editorFlags
                 )
             }
 

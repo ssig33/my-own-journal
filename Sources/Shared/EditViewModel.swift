@@ -10,6 +10,9 @@ class EditViewModel: ObservableObject {
     @Published var showPreview = false
     @Published var conflictDetected = false  // コンフリクト検出フラグ
     @Published var latestContent: String?    // コンフリクト時の最新コンテンツ
+    // リポジトリの内容を読み込めたか（ファイルが無いと分かったときも true）。
+    // false のまま保存すると、読み込めていない既存の内容を消してしまう
+    @Published private(set) var isContentLoaded = false
     
     private let githubService: GitHubService
     private var originalContent: String  // letからvarに変更
@@ -23,6 +26,7 @@ class EditViewModel: ObservableObject {
     
     // ファイルの最新内容とSHAを取得
     // completion は状態を更新し終えてから、内容を読み込めたかどうかを渡して呼ばれる
+    // ファイルが無いときは error を入れずに false を渡す
     func refreshFileContent(path: String, completion: ((Bool) -> Void)? = nil) {
         isLoading = true
         error = nil
@@ -39,8 +43,11 @@ class EditViewModel: ObservableObject {
                 self.journalContent = content
                 self.originalContent = content
                 self.fileSHA = sha
+                self.isContentLoaded = true
                 completion?(true)
             } else {
+                // ファイルが無い。編集すれば新しいファイルとして保存できる
+                self.isContentLoaded = true
                 completion?(false)
             }
         }
@@ -50,6 +57,7 @@ class EditViewModel: ObservableObject {
     func resetContent(_ content: String) {
         journalContent = content
         originalContent = content
+        isContentLoaded = true
     }
 
     // 編集したファイルを保存する（パスを指定）
@@ -129,6 +137,11 @@ class EditViewModel: ObservableObject {
     // 変更があるかどうかを確認
     var hasChanges: Bool {
         return journalContent != originalContent
+    }
+    
+    // 自動保存してよいか。読み込めていない間と、読み込んだだけ・保存済みの内容と同じときは保存しない
+    var canAutoSave: Bool {
+        return isContentLoaded && hasChanges
     }
     
     // プレビューの切り替え

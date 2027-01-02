@@ -31,7 +31,9 @@ class GitHubService {
         
         // GitHub Search APIのクエリを構築
         let searchQuery = "\(query) repo:\(owner)/\(repo) language:markdown"
-        let encodedQuery = searchQuery.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+        // & は q の終わり、+ は空白として読まれるので encode する
+        let allowedCharacters = CharacterSet.urlQueryAllowed.subtracting(CharacterSet(charactersIn: "&+"))
+        let encodedQuery = searchQuery.addingPercentEncoding(withAllowedCharacters: allowedCharacters) ?? ""
         let urlString = "https://api.github.com/search/code?q=\(encodedQuery)"
         
         guard let url = URL(string: urlString) else {
@@ -110,20 +112,10 @@ class GitHubService {
             return
         }
         
-        let owner = settings.repositoryName.split(separator: "/").first ?? ""
-        let repo = settings.repositoryName.split(separator: "/").last ?? ""
-        
-        guard !owner.isEmpty && !repo.isEmpty else {
-            completion([], "リポジトリ名の形式が正しくありません。'オーナー名/リポジトリ名'の形式で入力してください。")
-            return
-        }
-        
         // クエリが空の場合はルートディレクトリの内容を取得
-        let path = query.isEmpty ? "" : query
-        let urlString = "https://api.github.com/repos/\(owner)/\(repo)/contents/\(path)"
-        
-        guard let url = URL(string: urlString) else {
-            completion([], "URLの生成に失敗しました")
+        let target = contentsURL(path: query)
+        guard let url = target.url else {
+            completion([], target.error)
             return
         }
         
@@ -207,18 +199,9 @@ class GitHubService {
             return
         }
 
-        let owner = settings.repositoryName.split(separator: "/").first ?? ""
-        let repo = settings.repositoryName.split(separator: "/").last ?? ""
-
-        guard !owner.isEmpty && !repo.isEmpty else {
-            completion(nil, "リポジトリ名の形式が正しくありません。'オーナー名/リポジトリ名'の形式で入力してください。")
-            return
-        }
-
-        let urlString = "https://api.github.com/repos/\(owner)/\(repo)/contents/\(path)"
-
-        guard let url = URL(string: urlString) else {
-            completion(nil, "URLの生成に失敗しました")
+        let target = contentsURL(path: path)
+        guard let url = target.url else {
+            completion(nil, target.error)
             return
         }
 
@@ -288,18 +271,9 @@ class GitHubService {
             return
         }
         
-        let owner = settings.repositoryName.split(separator: "/").first ?? ""
-        let repo = settings.repositoryName.split(separator: "/").last ?? ""
-        
-        guard !owner.isEmpty && !repo.isEmpty else {
-            completion(nil, nil, "リポジトリ名の形式が正しくありません。'オーナー名/リポジトリ名'の形式で入力してください。")
-            return
-        }
-        
-        let urlString = "https://api.github.com/repos/\(owner)/\(repo)/contents/\(path)"
-        
-        guard let url = URL(string: urlString) else {
-            completion(nil, nil, "URLの生成に失敗しました")
+        let target = contentsURL(path: path)
+        guard let url = target.url else {
+            completion(nil, nil, target.error)
             return
         }
         
@@ -436,19 +410,9 @@ class GitHubService {
             return
         }
         
-        let owner = settings.repositoryName.split(separator: "/").first ?? ""
-        let repo = settings.repositoryName.split(separator: "/").last ?? ""
-        
-        guard !owner.isEmpty && !repo.isEmpty else {
-            completion(JournalEntry(content: "", isLoading: false, error: "リポジトリ名の形式が正しくありません。'オーナー名/リポジトリ名'の形式で入力してください。"))
-            return
-        }
-        
-        let path = getJournalPath()
-        let urlString = "https://api.github.com/repos/\(owner)/\(repo)/contents/\(path)"
-        
-        guard let url = URL(string: urlString) else {
-            completion(JournalEntry(content: "", isLoading: false, error: "URLの生成に失敗しました"))
+        let target = contentsURL(path: getJournalPath())
+        guard let url = target.url else {
+            completion(JournalEntry(content: "", isLoading: false, error: target.error))
             return
         }
         
@@ -524,7 +488,9 @@ class GitHubService {
             return (nil, "リポジトリ名の形式が正しくありません。'オーナー名/リポジトリ名'の形式で入力してください。")
         }
 
-        guard let url = URL(string: "https://api.github.com/repos/\(owner)/\(repo)/contents/\(path)") else {
+        // # ? % などがパスの区切りや encode 済みの文字として読まれないようにする
+        guard let encodedPath = path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
+              let url = URL(string: "https://api.github.com/repos/\(owner)/\(repo)/contents/\(encodedPath)") else {
             return (nil, "URLの生成に失敗しました")
         }
         return (url, nil)

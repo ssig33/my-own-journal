@@ -6,6 +6,7 @@ final class GitHubAPIStub: URLProtocol {
     struct Recorded {
         let method: String
         let path: String
+        let url: URL?
         let body: [String: Any]?
     }
 
@@ -23,7 +24,7 @@ final class GitHubAPIStub: URLProtocol {
     override func startLoading() {
         let method = request.httpMethod ?? "GET"
         let path = request.url?.path ?? ""
-        GitHubAPIStub.requests.append(Recorded(method: method, path: path, body: GitHubAPIStub.jsonBody(of: request)))
+        GitHubAPIStub.requests.append(Recorded(method: method, path: path, url: request.url, body: GitHubAPIStub.jsonBody(of: request)))
 
         let (status, json) = GitHubAPIStub.responder?(method, path) ?? (404, [String: Any]())
         let data = (try? JSONSerialization.data(withJSONObject: json)) ?? Data()
@@ -205,6 +206,50 @@ final class FileSaveTests: XCTestCase {
 
         XCTAssertEqual(viewModel.error, "認証エラー: GitHub PATが無効です")
         XCTAssertFalse(viewModel.isLoading)
+    }
+
+    // MARK: - EditViewModel.canAutoSave
+
+    private func refresh(_ viewModel: EditViewModel) {
+        let loaded = expectation(description: "refresh")
+        viewModel.refreshFileContent(path: "notes/a.md") { _ in loaded.fulfill() }
+        wait(for: [loaded], timeout: 5)
+    }
+
+    func testCanAutoSave_LoadFailed_StaysFalseUntilReloadSucceeds() {
+        GitHubAPIStub.responder = { _, _ in (500, [String: Any]()) }
+        let viewModel = EditViewModel(settings: settings, initialContent: "")
+        viewModel.journalContent = "読み込み前の入力"
+        XCTAssertFalse(viewModel.canAutoSave)
+
+        refresh(viewModel)
+        viewModel.journalContent = "失敗後の入力"
+        XCTAssertFalse(viewModel.canAutoSave)
+
+        GitHubAPIStub.responder = { _, _ in (200, self.fileJSON("# a", sha: "sha-0")) }
+        refresh(viewModel)
+        XCTAssertFalse(viewModel.canAutoSave, "読み込んだだけでは保存しない")
+        viewModel.journalContent = "# a\n1"
+        XCTAssertTrue(viewModel.canAutoSave)
+
+        // 読み込めたあとの再読み込みの失敗では、編集中の内容を保存できるままにする
+        GitHubAPIStub.responder = { _, _ in (500, [String: Any]()) }
+        refresh(viewModel)
+        XCTAssertEqual(viewModel.journalContent, "# a\n1")
+        XCTAssertTrue(viewModel.canAutoSave)
+    }
+
+    func testCanAutoSave_MissingFile_TrueOnceEdited() {
+        GitHubAPIStub.responder = { _, _ in (404, ["message": "Not Found"]) }
+        let viewModel = EditViewModel(settings: settings, initialContent: "")
+
+        refresh(viewModel)
+        XCTAssertNil(viewModel.error)
+        XCTAssertEqual(viewModel.journalContent, "")
+        XCTAssertFalse(viewModel.canAutoSave)
+
+        viewModel.journalContent = "# 新しいファイル"
+        XCTAssertTrue(viewModel.canAutoSave)
     }
 
     // MARK: - GitHubService.createFile

@@ -46,7 +46,7 @@ struct MainView: View {
                 Divider()
 
                 // Editor
-                MyEditor(source: $editableContent)
+                MyEditor(source: $editableContent, isEditable: viewModel.isJournalLoaded)
                     .focused($isEditorFocused)
                     .onChange(of: editableContent) { _, _ in
                         scheduleAutoSave()
@@ -100,6 +100,8 @@ struct MainView: View {
     }
 
     private func saveContent() {
+        // 読み込めていない間に保存すると、既存の内容を消してしまう
+        guard viewModel.isJournalLoaded else { return }
         guard let editViewModel = editViewModel else { return }
         guard !isSaving else { return }
 

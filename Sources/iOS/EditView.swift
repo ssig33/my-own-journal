@@ -1,7 +1,8 @@
 import SwiftUI
 
 struct EditView: View {
-    @ObservedObject var viewModel: EditViewModel
+    // 親の再描画で作り直されると、読み込んだ内容と SHA を失う
+    @StateObject private var viewModel: EditViewModel
     @Environment(\.presentationMode) var presentationMode
     @State private var editableContent: String = ""
     @State private var statusMessage: String = ""
@@ -12,10 +13,16 @@ struct EditView: View {
     var filePath: String
     var onSave: () -> Void
 
+    init(viewModel: @autoclosure @escaping () -> EditViewModel, filePath: String, onSave: @escaping () -> Void) {
+        _viewModel = StateObject(wrappedValue: viewModel())
+        self.filePath = filePath
+        self.onSave = onSave
+    }
+
     var body: some View {
         NavigationView {
             VStack(spacing: 0) {
-                MyEditor(source: $editableContent)
+                MyEditor(source: $editableContent, isEditable: viewModel.isContentLoaded)
                     .onChange(of: editableContent) { _, _ in
                         scheduleAutoSave()
                     }
@@ -104,8 +111,10 @@ struct EditView: View {
         viewModel.refreshFileContent(path: filePath) { success in
             if success {
                 editableContent = viewModel.journalContent
+                statusMessage = ""
+            } else {
+                statusMessage = viewModel.error.map { "読み込み失敗: \($0)" } ?? "ファイルが見つかりません"
             }
-            statusMessage = viewModel.error.map { "読み込み失敗: \($0)" } ?? ""
         }
     }
 
@@ -113,8 +122,7 @@ struct EditView: View {
         guard !isSaving else { return }
 
         viewModel.journalContent = editableContent
-        // 読み込んだだけ、または保存済みの内容と同じなら保存しない
-        guard viewModel.hasChanges else { return }
+        guard viewModel.canAutoSave else { return }
 
         isSaving = true
         statusMessage = "保存中"
